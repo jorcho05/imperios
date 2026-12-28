@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Imperios — Estrategia mundial online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="map"></canvas>
+
+  <div id="topbar">
+    <div class="brand">Imperios</div>
+    <div id="netbox" class="hidden" title="Sala online (pulsa para ver el enlace)"></div>
+    <div class="tb-group" id="speedbox" title="Velocidad de las animaciones (Espacio o clic en el mapa para saltar la animación actual)">
+      <button data-speed="0.6">Lenta</button>
+      <button data-speed="1" class="on">Normal</button>
+      <button data-speed="2">Rápida</button>
+      <button data-speed="0">Sin animación</button>
+    </div>
+    <div class="tb-group">
+      <button id="btnZoomIn" title="Acercar (+)">＋</button>
+      <button id="btnZoomOut" title="Alejar (−)">－</button>
+      <button id="btnFit" title="Ver todo el mapa (0)">⤢</button>
+    </div>
+    <div class="tb-group" id="soundbox" title="Sonido">
+      <button id="btnSound">🔊</button>
+      <input type="range" id="vol" min="0" max="100" step="5">
+    </div>
+    <div class="tb-group">
+      <button id="btnHelp" title="Reglas (H)">Reglas</button>
+      <button id="btnMenu" title="Menú">Menú</button>
+    </div>
+  </div>
+
+  <aside id="left" class="panel">
+    <div id="turnbox"></div>
+    <div id="stepbox"></div>
+    <h3>Acciones</h3>
+    <div id="actbox"></div>
+    <div id="modehint" class="hidden"></div>
+  </aside>
+
+  <aside id="right" class="panel">
+    <h3 id="resTitle">Tus materiales</h3>
+    <div id="resbox"></div>
+    <div id="vpbox"></div>
+    <h3>Jugadores</h3>
+    <div id="plist"></div>
+    <h3>Lo que va pasando</h3>
+    <div id="log"></div>
+  </aside>
+
+  <div id="bottombar">
+    <div id="diceview"></div>
+    <button id="btnRoll" data-act="roll">🎲 Tirar dados</button>
+    <button id="btnEnd" data-act="end">Terminar turno ▶</button>
+  </div>
+
+  <div id="tooltip" class="hidden"></div>
+  <div id="reason" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="modal" class="hidden"><div class="box" id="modalbox"></div></div>
+  <canvas id="fx"></canvas>
+  <div id="loading"><div class="ld-title">Imperios</div><div class="ld-sub">Generando el mapa del mundo…</div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="js/data-world.js"></script>
+<script src="js/names-es.js"></script>
+<script src="js/util.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/game.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
