@@ -172,6 +172,7 @@ La **velocidad de las animaciones** y el **volumen** se ajustan en la barra supe
 Imperios no necesita servidor de juego propio. Las partidas se juegan **de ordenador a ordenador (P2P)** mediante WebRTC:
 
 - **La sala vive en el ordenador del anfitrión.** Quien crea la sala la aloja, y el resto de jugadores se conecta directamente a él. Un servidor público de PeerJS solo se usa para que los ordenadores se encuentren al principio.
+- **Respaldo si no hay conexión directa.** Algunos routers, redes móviles y cortafuegos bloquean la conexión entre ordenadores. En ese caso, los mensajes pasan automáticamente por servidores MQTT públicos, cifrados con una clave derivada del código de sala.
 - **Relevo automático del anfitrión.** Si el anfitrión cierra el juego, otro jugador recoge la sala, con el mismo código, y la partida sigue sin perder nada.
 - **Desconexiones.** Si un jugador se desconecta, sus turnos se pasan automáticamente. Puede volver a la partida abriendo el enlace con **el mismo nombre** y recupera su sitio.
 - **Espectadores.** Quien entra con el enlace de una partida ya empezada puede verla en directo.
@@ -181,7 +182,7 @@ Imperios no necesita servidor de juego propio. Las partidas se juegan **de orden
 
 ## 🛠️ Detalles técnicos
 
-- **Sin frameworks ni compilación.** HTML, CSS y JavaScript estándar con scripts clásicos. El único recurso externo es [PeerJS](https://peerjs.com/), que se carga desde un CDN.
+- **Sin frameworks ni compilación.** HTML, CSS y JavaScript estándar con scripts clásicos. Las únicas librerías externas son [PeerJS](https://peerjs.com/) y [MQTT.js](https://github.com/mqttjs/MQTT.js), que se cargan desde un CDN.
 - **Mapa generado en el navegador.** El juego trabaja a partir de datos TopoJSON del mundo:
   1. los decodifica y los proyecta con la proyección de Miller;
   2. los rasteriza en una cuadrícula de 900 columnas;
@@ -234,6 +235,7 @@ imperios/
     ├── anim.js         # Animaciones con sonido sincronizado
     ├── game.js         # Reglas, estado y ejecución determinista
     ├── auto.js         # Decisiones automáticas para jugadores desconectados
+    ├── relay.js        # Conexión de respaldo cifrada (MQTT)
     ├── net.js          # Salas online P2P y relevo del anfitrión
     ├── ui.js           # Interfaz, menús y ventanas
     └── main.js         # Arranque
@@ -253,7 +255,7 @@ imperios/
 ## 🙏 Créditos
 
 - **Datos geográficos:** [world-atlas](https://github.com/topojson/world-atlas), basados en [Natural Earth](https://www.naturalearthdata.com/) (dominio público).
-- **Red P2P:** [PeerJS](https://peerjs.com/) (licencia MIT).
+- **Red:** [PeerJS](https://peerjs.com/) y [MQTT.js](https://github.com/mqttjs/MQTT.js) (licencia MIT).
 - **Tipografía:** [Inter](https://rsms.me/inter/), vía Google Fonts (SIL Open Font License).
 - Las marcas y logotipos de terceros que puedan aparecer pertenecen a sus respectivos propietarios.
 

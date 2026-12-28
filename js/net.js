@@ -6,6 +6,7 @@
   - El código de sala es el identificador PeerJS del anfitrión: "imperios-sala-v1-XXXXX".
   - El anfitrión ordena todas las acciones en un registro y lo reenvía a todos; cada PC ejecuta
     ese registro con el mismo código (ver game.js), así que todos ven la misma partida.
+  - Si dos PCs no pueden conectarse directamente, los mensajes pasan por el respaldo de relay.js.
   - Si el anfitrión se va, otro jugador se queda con el mismo código de sala y la partida sigue
     (todos tienen el registro completo). Si se van todos, la partida se pierde: no se guarda nada.
   - Quien recarga la página o vuelve con el enlace recupera su sitio (mismo identificador de pestaña,
@@ -15,10 +16,14 @@ const Net = (function(){
   const U=Util;
   const PREFIX='imperios-sala-v1-';
   const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const OPTS={debug:1};
-  const cid=(()=>{ try{ let c=sessionStorage.getItem('imperios.cid'); if(!c){ c=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); sessionStorage.setItem('imperios.cid',c); } return c; }catch(e){ return Math.random().toString(36).slice(2,14); } })();
+  // los servidores TURN que trae PeerJS por defecto ya no existen: solo STUN, y relay.js como respaldo
+  const OPTS={debug:1, config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}};
+  // identificador de esta pestaña: solo se guarda al salir de la página y se borra al volver a leerlo; así una
+  // recarga recupera el sitio, pero una pestaña duplicada no se hace pasar por el mismo jugador
+  const CID_KEY='imperios.cid';
+  const cid=(()=>{ let c=null; try{ c=sessionStorage.getItem(CID_KEY); sessionStorage.removeItem(CID_KEY); }catch(e){} return c || Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); })();
 
-  let peer=null, hostConn=null, isHost=false, code=null, myName='';
+  let peer=null, relay=null, joinErr='', hostConn=null, isHost=false, code=null, myName='';
   let me=-1, hostCid=null, migrating=false, timer=null, lastHost=0, waitTimer=null;
   const clients=new Map();            // (anfitrión) id de conexión -> {conn, cid, name, seat, last}
   let lobby={players:[]};             // [{cid, name, color}]
@@ -63,6 +68,7 @@ const Net = (function(){
       p.on('disconnected',()=>{ if(opened && !p.destroyed){ try{ p.reconnect(); }catch(e){} } });
     });
   }
+  function openRelay(){ if(!relay && Relay.supported()) relay=Relay.open(code); }
   function send(d){ if(hostConn && hostConn.open){ try{ hostConn.send(d); }catch(e){} } }
   function sendTo(cl,d){ try{ if(cl.conn.open) cl.conn.send(d); }catch(e){} }
   function broadcast(d){ clients.forEach(cl=>sendTo(cl,d)); }
@@ -77,6 +83,7 @@ const Net = (function(){
   function becomeHost(oldHostSeat, oldHostCid){
     isHost=true; hostCid=cid; hostConn=null; clients.clear();
     peer.on('connection',onConn);
+    openRelay(); if(relay) relay.host(onConn);
     online=new Set([cid]);
     if(cfg){
       if(oldHostSeat>=0 && !isAwayInLog(oldHostSeat)) append({k:'away',pi:oldHostSeat});
@@ -160,22 +167,42 @@ const Net = (function(){
   }
 
   // ================= cliente =================
+  // primero se intenta la conexión directa; si no sale enseguida, también por el respaldo. Gana la primera que abra.
   function connectHost(){
     return new Promise(res=>{
-      if(!peer || peer.destroyed){ res(false); return; }
-      let done=false;
-      const conn=peer.connect(PREFIX+code,{reliable:true});
-      const onErr=e=>{ if(e && e.type==='peer-unavailable') fin(false); };
-      const fin=v=>{ if(done) return; done=true; clearTimeout(t); try{ peer.off('error',onErr); }catch(e){} if(!v){ try{ conn.close(); }catch(e){} } res(v); };
-      peer.on('error',onErr);
-      const t=setTimeout(()=>fin(false),8000);
-      conn.on('open',()=>{
-        hostConn=conn; lastHost=Date.now();
-        conn.on('data',onHostData);
-        conn.on('close',()=>{ if(hostConn===conn) hostLost(); });
-        send({t:'hello',cid,name:myName});
-        fin(true);
-      });
+      let done=false, relayOn=false, gone=false;
+      const conns=[], timers=[], p=peer;
+      const later=(f,ms)=>timers.push(setTimeout(f,ms));
+      const fin=(v,why)=>{
+        if(done) return; done=true; joinErr=why||'';
+        timers.forEach(clearTimeout);
+        try{ if(p) p.off('error',onErr); }catch(e){}
+        conns.forEach(c=>{ if(c!==v){ try{ c.close(); }catch(e){} } });
+        res(!!v);
+      };
+      const use=conn=>{
+        if(!conn) return;
+        conns.push(conn);
+        conn.on('open',()=>{
+          if(done){ try{ conn.close(); }catch(e){} return; }
+          hostConn=conn; lastHost=Date.now();
+          conn.on('data',d=>{ if(hostConn===conn) onHostData(d); });
+          conn.on('close',()=>{ if(hostConn===conn) hostLost(); });
+          send({t:'hello',cid,name:myName});
+          fin(conn);
+        });
+      };
+      // el servidor de salas dice que no existe: solo se espera un poco por si responde por el respaldo
+      const giveUp=()=>{ if(gone && relayOn) relay.ready.then(()=>{ if(!done) later(()=>fin(null,'none'),3000); }); };
+      const startRelay=()=>{ if(done||relayOn||!relay) return; relayOn=true; use(relay.connect()); giveUp(); };
+      const onErr=e=>{ if(e && e.type==='peer-unavailable'){ gone=true; if(!relay) fin(null,'none'); else if(relayOn) giveUp(); else startRelay(); } };
+      later(()=>fin(null,gone?'none':'blocked'),15000);
+      if(p && !p.destroyed && !p.disconnected){
+        p.on('error',onErr);
+        use(p.connect(PREFIX+code,{reliable:true}));
+        later(startRelay,2500);
+      } else if(relay) startRelay();
+      else fin(null,'blocked');
     });
   }
   function onHostData(d){
@@ -221,9 +248,11 @@ const Net = (function(){
       if(!migrating) return;
       if(peer && peer.disconnected && !peer.destroyed){ try{ peer.reconnect(); }catch(e){} }
       if(await connectHost()){ migrating=false; UI.netStatus(); return; }
+      if(!migrating) return;
       if(rank>=0 && attempt>=rank*2){
         try{
           const p=await openPeer(PREFIX+code);
+          if(!migrating){ p.destroy(); return; }
           try{ if(peer) peer.destroy(); }catch(e){}
           peer=p; migrating=false;
           becomeHost(oldHostSeat, oldHostCid);
@@ -236,11 +265,24 @@ const Net = (function(){
   }
 
   // ================= latido =================
+  // el reloj va en un Worker: los navegadores frenan los temporizadores de las pestañas en segundo plano
+  // y parecería que el jugador se ha desconectado
+  function every(ms,f){
+    try{
+      const url=URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`],{type:'text/javascript'}));
+      const w=new Worker(url); w.onmessage=f;
+      return ()=>{ w.terminate(); URL.revokeObjectURL(url); };
+    }catch(e){ const t=setInterval(f,ms); return ()=>clearInterval(t); }
+  }
+  function stopTimer(){ if(timer) timer(); timer=null; }
   function startTimer(){
-    clearInterval(timer);
-    timer=setInterval(()=>{
+    stopTimer();
+    let n=0;
+    timer=every(2000,()=>{
       const now=Date.now();
       if(isHost){
+        // si se pierde el servidor de salas, se insiste para que se pueda seguir entrando con el código
+        if(++n%3===0 && peer && peer.disconnected && !peer.destroyed){ try{ peer.reconnect(); }catch(e){} }
         clients.forEach(cl=>{ if(now-cl.last>10000) drop(cl); });
         online=new Set(onlineList());
         broadcast({t:'ping',on:[...online]});
@@ -248,16 +290,17 @@ const Net = (function(){
         send({t:'ping'});
         if(now-lastHost>10000){ const c=hostConn; hostConn=null; try{ c.close(); }catch(e){} hostLost(); }
       }
-    },2000);
+    });
   }
 
   // ================= API pública =================
   function reset(){
-    clearInterval(timer); clearTimeout(waitTimer);
+    stopTimer(); clearTimeout(waitTimer);
     clients.forEach(cl=>{ try{ cl.conn.close(); }catch(e){} }); clients.clear();
     try{ if(hostConn) hostConn.close(); }catch(e){}
     try{ if(peer) peer.destroy(); }catch(e){}
-    peer=null; hostConn=null; isHost=false; code=null; me=-1; hostCid=null; migrating=false;
+    try{ if(relay) relay.close(); }catch(e){}
+    peer=null; relay=null; hostConn=null; isHost=false; code=null; me=-1; hostCid=null; migrating=false;
     lobby={players:[]}; cfg=null; log=[]; pos=0; pending=null; online=new Set();
   }
   async function create(name){
@@ -276,9 +319,13 @@ const Net = (function(){
   async function join(c, name){
     reset(); myName=name; code=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(code.length<4) throw new Error('El código de sala no es válido');
-    peer=await openPeer();
+    openRelay();
+    try{ peer=await openPeer(); }catch(e){ if(!relay){ reset(); throw e; } }   // sin servidor de salas aún queda el respaldo
     const ok=await connectHost();
-    if(!ok){ const cc=code; reset(); throw new Error(`No hay ninguna sala abierta con el código ${cc}`); }
+    if(!ok){
+      const cc=code, none=joinErr==='none'; reset();
+      throw new Error(none? `No hay ninguna sala abierta con el código ${cc}` : `No se ha podido conectar con la sala ${cc}. Comprueba el código y que el anfitrión siga con el juego abierto, o prueba con otra red.`);
+    }
     setUrl(code);
     startTimer();
     UI.netStatus();
@@ -322,7 +369,8 @@ const Net = (function(){
   }
   function link(){ if(!code) return ''; const u=new URL(location.href); u.search=''; u.hash=''; u.searchParams.set('sala',code); return u.toString(); }
 
-  window.addEventListener('pagehide',()=>{ try{ if(peer) peer.destroy(); }catch(e){} });
+  window.addEventListener('pagehide',()=>{ try{ sessionStorage.setItem(CID_KEY,cid); }catch(e){} try{ if(peer) peer.destroy(); }catch(e){} });
+  window.addEventListener('pageshow',e=>{ if(e.persisted){ try{ sessionStorage.removeItem(CID_KEY); }catch(_){} } });
 
   return {
     create, join, leave, act, startGame, cycleColor, backToLobby, link,
