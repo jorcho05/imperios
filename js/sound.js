@@ -110,10 +110,16 @@ const SFX = (function(){
     lose(){ tone(330,0.15,{type:'triangle',v:0.12}); tone(247,0.25,{type:'triangle',v:0.1,at:0.1}); },
     conquer(){ notes([392,523,659],0.11,{type:'sawtooth',v:0.09,lp:2200,d:0.2}); tone(784,0.6,{type:'sawtooth',v:0.1,lp:2200,at:0.33}); tone(523,0.6,{type:'sawtooth',v:0.07,lp:2200,at:0.33}); },
     trade(){ [0,0.1,0.2].forEach(at=>{ tone(1568+Math.random()*200,0.12,{type:'square',v:0.05,lp:5000,at}); }); },
+    drumroll(d){ d=d||2; const n=Math.round(d*22); for(let i=0;i<n;i++) noise(0.05,{type:'bandpass',f:260+i*4,q:1,v:0.06+0.2*i/n,at:i*d/n}); tone(90,d,{type:'sawtooth',v:0.07,a:d*0.8,to:260,lp:700}); },
+    crown(){ noise(0.9,{type:'highpass',f:4000,v:0.18}); tone(70,0.7,{v:0.4,to:35}); notes([1047,1319,1568,2093],0.05,{type:'triangle',v:0.1,d:0.9}); },
+    letter(){ tone(900+Math.random()*500,0.06,{type:'triangle',v:0.08}); },
+    firework(){ tone(500,0.28,{type:'sine',v:0.03,to:1500}); noise(0.55,{type:'lowpass',f:2400,to:200,v:0.16,at:0.28}); noise(0.5,{type:'highpass',f:5000,v:0.04,at:0.36}); },
+    podium(){ tone(130,0.16,{v:0.3,to:75}); tone(523,0.2,{type:'triangle',v:0.08,at:0.04}); },
     victory(){
-      const seq=[[523,0],[523,0.15],[523,0.3],[659,0.45],[784,0.75],[659,1.0],[784,1.15],[1047,1.4]];
-      seq.forEach(([f,at])=>{ tone(f,0.5,{type:'sawtooth',v:0.09,lp:2500,at}); tone(f/2,0.5,{type:'triangle',v:0.08,at}); });
-      noise(2.2,{type:'bandpass',f:1500,q:0.6,v:0.08,a:0.6,at:1.4});
+      const seq=[[523,0,0.2],[523,0.14,0.2],[523,0.28,0.2],[698,0.42,0.6],[880,0.82,0.6],[784,1.2,0.25],[880,1.34,0.25],[1047,1.5,1.6]];
+      seq.forEach(([f,at,d])=>{ tone(f,d,{type:'sawtooth',v:0.09,lp:2600,at}); tone(f*0.75,d,{type:'sawtooth',v:0.05,lp:1800,at,det:6}); tone(f/2,d,{type:'triangle',v:0.09,at}); });
+      [349,440,523,698].forEach(f=>tone(f,2.2,{type:'triangle',v:0.05,a:0.1,at:1.5}));
+      noise(2.2,{type:'bandpass',f:1500,q:0.6,v:0.07,a:0.6,at:1.4});
     },
   };
 

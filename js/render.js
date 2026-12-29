@@ -11,7 +11,10 @@ const R = (function(){
   let dirty=true, lastT=0, needMain=true;
   let lift=null; const liftSet=new Set(); let hover=-1;
   const VIS={ o:{}, tint:null, hideConn:new Set() };
-  const view={x:0,y:0,w:100,h:100};
+  const view={x:0,y:0,w:100,h:100,pt:0,pb:0};   // zona libre para el mapa; pt/pb: franjas tapadas por barras flotantes
+  let recol=true;                 // hay que volver a colorear los territorios (mover la cámara no lo necesita)
+  let demo=null;                  // colores de adorno del mapa mientras se está en el menú
+  let gl=null, fling=null, loose=false, atHome=true;
   let hl={ map:null, src:-1, ghost:null };
   let zMin=0.5, zMax=20, fitZ=1;
   let mapCv, mapCtx, mapImg;
@@ -26,57 +29,107 @@ const R = (function(){
     mapCv=document.createElement('canvas'); mapCv.width=MAP.W; mapCv.height=MAP.H;
     mapCtx=mapCv.getContext('2d'); mapImg=mapCtx.createImageData(MAP.W,MAP.H);
     lift=new Float32Array(MAP.countries.length);
-    resize(); fit();
-    window.addEventListener('resize', ()=>{ resize(); clampCam(); dirty=true; });
+    resize();
+    window.addEventListener('resize', resize);
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ dirty=true; });
     requestAnimationFrame(frame);
   }
   function resize(){
+    const oldFit=fitZ, rel=cam.z/oldFit, mx=cam.x+(view.x+view.w/2)/cam.z, my=cam.y+midY()/cam.z;
     dpr=Math.min(2, window.devicePixelRatio||1);
     cw=window.innerWidth; ch=window.innerHeight;
-    for(const c of [main, stat]){ c.width=Math.round(cw*dpr); c.height=Math.round(ch*dpr); }
+    const pw=Math.round(cw*dpr), ph=Math.round(ch*dpr);
+    if(main.width!==pw||main.height!==ph) for(const c of [main, stat]){ c.width=pw; c.height=ph; }
     main.style.width=cw+'px'; main.style.height=ch+'px';
-    const L=document.getElementById('left').getBoundingClientRect(), Rr=document.getElementById('right').getBoundingClientRect();
-    if(L.height>ch*0.6){ view.x=L.right; view.y=0; view.w=Math.max(100,Rr.left-L.right); view.h=ch; }
-    else { view.x=0; view.y=0; view.w=cw; view.h=Math.max(100,Math.min(L.top,Rr.top)); }
-    const fz=Math.min(view.w/MAP.W, view.h/MAP.H);
-    fitZ=Math.min(view.w/MAP.W, (view.h-150)/MAP.H)*0.98;   // zoom de "ver todo"
-    zMin=fitZ*0.55; zMax=Math.max(fz*10, 12);
-    const t=document.getElementById('toast'); if(t) t.style.left=(view.x+view.w/2)+'px';
+    const box=id=>document.getElementById(id).getBoundingClientRect(), lay=document.body.dataset.layout;
+    if(!document.body.classList.contains('playing')) Object.assign(view,{x:0,y:0,w:cw,h:ch,pt:20,pb:20});
+    else if(lay==='desk'){ const L=box('left'), r=box('right'); Object.assign(view,{x:L.right,y:0,w:Math.max(100,r.left-L.right),h:ch,pt:64,pb:92}); }
+    else {
+      const top=box('mhead').bottom, D=box('dock');
+      if(lay==='land') Object.assign(view,{x:0,y:top,w:Math.max(100,D.left),h:Math.max(80,ch-top),pt:4,pb:6});
+      else Object.assign(view,{x:0,y:top,w:cw,h:Math.max(80,D.top-top),pt:8,pb:62});
+    }
+    const ih=Math.max(60,view.h-view.pt-view.pb);
+    fitZ=Math.min(view.w/MAP.W, ih/MAP.H)*0.98;            // zoom de "ver todo"
+    zMin=fitZ; zMax=Math.max(fitZ*10, 12);
+    const st=document.documentElement.style;
+    st.setProperty('--vx',view.x+'px'); st.setProperty('--vw',view.w+'px'); st.setProperty('--vy',view.y+'px'); st.setProperty('--vb',(ch-view.y-view.h)+'px');
+    gl=fling=null; basePb=null;
+    if(atHome) home();
+    else { cam.z=Util.clamp(rel*fitZ,zMin,zMax); cam.x=mx-(view.x+view.w/2)/cam.z; cam.y=my-midY()/cam.z; clampCam(); }
     dirty=true;
   }
-  function fit(){
-    cam.z=Math.min(view.w/MAP.W, (view.h-150)/MAP.H)*0.98;
-    cam.x=MAP.W/2 - (view.x+view.w/2)/cam.z;
-    cam.y=MAP.H/2 - (view.y+view.h/2-20)/cam.z;
-    dirty=true;
+  function midY(){ return view.y+view.pt+(view.h-view.pt-view.pb)/2; }
+  // movimiento suave de la cámara: se aplica el cambio, se guarda el destino y se llega a él poco a poco
+  function glide(fn, ms){
+    const a={x:cam.x,y:cam.y,z:cam.z}; fling=null; gl=null; fn();
+    if(FX.getSpeed()===0){ dirty=true; return; }
+    const cx=view.x+view.w/2, cy=midY(), P=o=>({mx:o.x+cx/o.z, my:o.y+cy/o.z, lz:Math.log(o.z)});
+    gl={a:P(a), b:P(cam), end:{x:cam.x,y:cam.y,z:cam.z}, t:0, ms:ms||380}; Object.assign(cam,a); dirty=true;
+  }
+  function stepCam(dt){
+    if(gl){
+      gl.t+=dt; const q=Util.easeOut(Math.min(1,gl.t/gl.ms));
+      if(gl.t>=gl.ms){ Object.assign(cam,gl.end); gl=null; }
+      else {
+        const m=(p,r)=>p+(r-p)*q; cam.z=Math.exp(m(gl.a.lz,gl.b.lz));
+        cam.x=m(gl.a.mx,gl.b.mx)-(view.x+view.w/2)/cam.z; cam.y=m(gl.a.my,gl.b.my)-midY()/cam.z;
+      }
+      dirty=true;
+    } else if(fling){
+      cam.x-=fling.x*dt/cam.z; cam.y-=fling.y*dt/cam.z; clampCam(); dirty=true;
+      const k=Math.pow(0.9945,dt); fling.x*=k; fling.y*=k;
+      if(Math.hypot(fling.x,fling.y)<0.02) fling=null;
+    }
+  }
+  // en pantallas verticales el mundo entero queda diminuto: la vista inicial llena el alto
+  function homeZ(){ const ih=(view.h-view.pt-view.pb)/MAP.H; return ih>fitZ*1.35 && document.body.dataset.layout!=='desk' ? Math.min(ih,fitZ*2.6) : fitZ; }
+  function setCam(z,mx,my){ cam.z=z; cam.x=mx-(view.x+view.w/2)/z; cam.y=my-midY()/z; clampCam(); }
+  function home(){ loose=false; atHome=true; setCam(homeZ(), MAP.W*0.53, MAP.H/2); dirty=true; }
+  // botón de encuadre: alterna entre el mundo entero y la vista inicial
+  function fit(){ glide(()=>{ loose=false; if(homeZ()>fitZ && cam.z<fitZ*1.05) home(); else { atHome=homeZ()<=fitZ; setCam(fitZ, MAP.W/2, MAP.H/2); } }); }
+  // el mapa nunca se pierde de vista: si cabe se centra, y si no cabe no se despega de los bordes
+  function clampAxis(pos, size, a0, a1, slack){
+    const s=size*cam.z, off=-pos*cam.z;                     // posición en pantalla del borde inicial
+    if(s<=a1-a0) return -((a0+a1-s)/2)/cam.z;
+    return -Util.clamp(off, a1-s-slack, a0+slack)/cam.z;
   }
   function clampCam(){
+    if(loose){
+      cam.z=Util.clamp(cam.z,zMin*0.55,zMax);
+      const cx=Util.clamp(cam.x+(view.x+view.w/2)/cam.z, 0, MAP.W), cy=Util.clamp(cam.y+(view.y+view.h/2)/cam.z, -MAP.H*0.4, MAP.H);
+      cam.x=cx-(view.x+view.w/2)/cam.z; cam.y=cy-(view.y+view.h/2)/cam.z; return;
+    }
     cam.z=Util.clamp(cam.z,zMin,zMax);
-    const cx=Util.clamp(cam.x+(view.x+view.w/2)/cam.z, 0, MAP.W), cy=Util.clamp(cam.y+(view.y+view.h/2)/cam.z, 0, MAP.H);
-    cam.x=cx-(view.x+view.w/2)/cam.z; cam.y=cy-(view.y+view.h/2)/cam.z;
+    cam.x=clampAxis(cam.x,MAP.W,view.x,view.x+view.w,Math.min(70,view.w*0.12));
+    cam.y=clampAxis(cam.y,MAP.H,view.y+view.pt,view.y+view.h-view.pb,30);
   }
-  function zoomAt(sx,sy,f){
-    const mx=sx/cam.z+cam.x, my=sy/cam.z+cam.y;
-    cam.z=Util.clamp(cam.z*f,zMin,zMax);
-    cam.x=mx-sx/cam.z; cam.y=my-sy/cam.z;
-    clampCam(); dirty=true;
+  function zoomRaw(sx,sy,f){
+    const z=Util.clamp(cam.z*f,zMin,zMax), mx=sx/cam.z+cam.x, my=sy/cam.z+cam.y;
+    cam.z=z; cam.x=mx-sx/z; cam.y=my-sy/z; loose=false; atHome=false; clampCam(); dirty=true;
   }
-  function panBy(dx,dy){ cam.x-=dx/cam.z; cam.y-=dy/cam.z; clampCam(); dirty=true; }
-  function centerOn(c){
-    const C=MAP.countries[c];
-    cam.x=C.lx-(view.x+view.w/2)/cam.z; cam.y=C.ly-(view.y+view.h/2)/cam.z; clampCam(); dirty=true;
+  function zoomAt(sx,sy,f,soft){ if(soft) glide(()=>zoomRaw(sx,sy,f),260); else { gl=fling=null; zoomRaw(sx,sy,f); } }
+  function panBy(dx,dy){ gl=fling=null; atHome=false; cam.x-=dx/cam.z; cam.y-=dy/cam.z; clampCam(); dirty=true; }
+  function throwBy(vx,vy){ if(Math.hypot(vx,vy)>0.15) fling={x:Util.clamp(vx,-3,3),y:Util.clamp(vy,-3,3)}; }
+  function centerOn(c){ const C=MAP.countries[c]; glide(()=>{ atHome=false; loose=false; setCam(cam.z,C.lx,C.ly); }); }
+  // altura tapada por abajo mientras hay una ficha abierta (null: la normal)
+  let basePb=null;
+  function coverBottom(px){
+    if(px==null){ if(basePb==null) return; view.pb=basePb; basePb=null; glide(clampCam); return; }
+    if(basePb==null) basePb=view.pb; view.pb=Math.min(px,view.h*0.7);
   }
+  function settle(){ if(loose) glide(()=>{ loose=false; clampCam(); }); }
   // encuadra varios territorios dejando libre una franja superior (padTop) para paneles
   function frameOn(cs, padTop){
-    padTop=padTop||0;
-    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    cs.forEach(c=>{ const C=MAP.countries[c]; x0=Math.min(x0,C.lx); x1=Math.max(x1,C.lx); y0=Math.min(y0,C.ly); y1=Math.max(y1,C.ly); });
-    const aw=view.w-180, ah=Math.max(80,view.h-padTop-130);
-    const need=Math.min(aw/Math.max(1,x1-x0), ah/Math.max(1,y1-y0));
-    if(need<cam.z) cam.z=Util.clamp(need,zMin,zMax);
-    const tx=view.x+view.w/2, ty=view.y+padTop+ah/2+20;
-    cam.x=(x0+x1)/2-tx/cam.z; cam.y=(y0+y1)/2-ty/cam.z; clampCam(); dirty=true;
+    glide(()=>{
+      atHome=false; loose=!!padTop; padTop=padTop||0;
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      cs.forEach(c=>{ const C=MAP.countries[c]; x0=Math.min(x0,C.lx); x1=Math.max(x1,C.lx); y0=Math.min(y0,C.ly); y1=Math.max(y1,C.ly); });
+      const top=view.pt+padTop, aw=view.w-Math.min(180,view.w*0.3), ah=Math.max(50,view.h-top-view.pb-40);
+      const need=Math.min(aw/Math.max(1,x1-x0), ah/Math.max(1,y1-y0));
+      const z=Util.clamp(Math.min(need,cam.z),loose?zMin*0.55:zMin,zMax);
+      cam.z=z; cam.x=(x0+x1)/2-(view.x+view.w/2)/z; cam.y=(y0+y1)/2-(view.y+top+20+ah/2)/z; clampCam();
+    });
   }
   function toScreen(mx,my){ return {x:(mx-cam.x)*cam.z, y:(my-cam.y)*cam.z}; }
   function labelScreen(c){ const C=MAP.countries[c]; return {x:(C.lx-cam.x)*cam.z, y:(C.ly-cam.y)*cam.z, s:Math.sqrt(C.idx.length)*cam.z}; }
@@ -93,9 +146,9 @@ const R = (function(){
   }
 
   // ---------- estado visual ----------
-  function setVis(c, o){ if(o) VIS.o[c]=Object.assign(VIS.o[c]||{}, o); else delete VIS.o[c]; dirty=true; }
-  function clearVis(){ VIS.o={}; VIS.tint=null; VIS.hideConn.clear(); dirty=true; }
-  function setTint(c){ VIS.tint=c; dirty=true; }
+  function setVis(c, o){ if(o) VIS.o[c]=Object.assign(VIS.o[c]||{}, o); else delete VIS.o[c]; dirty=recol=true; }
+  function clearVis(){ VIS.o={}; VIS.tint=null; VIS.hideConn.clear(); dirty=recol=true; }
+  function setTint(c){ VIS.tint=c; dirty=recol=true; }
   function hideConn(id,on){ if(on) VIS.hideConn.add(id); else VIS.hideConn.delete(id); dirty=true; }
   const EMPTY={owner:-1,troops:0,mat:null,num:0,city:false};
   function stateOf(c){
@@ -105,6 +158,7 @@ const R = (function(){
   function fillOf(c, st){
     st=st||stateOf(c);
     if(VIS.tint) return VIS.tint;
+    if(!G && demo && demo.has(c)) return demo.get(c);
     if(st.owner>=0 && G) return G.players[st.owner].color;
     return MAP.countries[c].grey;
   }
@@ -336,7 +390,7 @@ const R = (function(){
     x.putImageData(img,0,0); return sctx.createPattern(cv,'repeat');
   }
   function buildStatic(){
-    recolor();
+    if(recol){ recolor(); recol=false; }
     sctx.setTransform(1,0,0,1,0,0);
     // el mar con rayas es el fondo de todo el tablero (también fuera del mapa)
     if(!seaPat) seaPat=makeSea();
@@ -417,6 +471,7 @@ const R = (function(){
       if(nv!==v){ lift[c]=nv; changed=true; }
       if(nv===0 && c!==hover) liftSet.delete(c);
     }
+    stepCam(dt);
     if(typeof FX!=='undefined') FX.step(dt);
     if(dirty) buildStatic();
     mctx.setTransform(1,0,0,1,0,0);
@@ -438,7 +493,7 @@ const R = (function(){
     requestAnimationFrame(frame);
   }
 
-  return { init, resize, fit, zoomAt, panBy, centerOn, frameOn, toScreen, labelScreen, countryAt, setHover, getHover:()=>hover,
+  return { init, resize, fit, home, zoomAt, panBy, throwBy, centerOn, frameOn, settle, coverBottom, setDemo:m=>{ demo=m; dirty=recol=true; }, toScreen, labelScreen, countryAt, setHover, getHover:()=>hover,
     setVis, clearVis, setTint, hideConn, wrapShift, drawThief, stamp, hideThief:on=>{ VIS.hideThief=on; dirty=true; }, stateOf, fillOf, drawMask, drawToken, drawConn, linkPts, pointOn, setHighlights,
-    markDirty:()=>{ dirty=true; }, zoomRel:()=>cam.z/fitZ, cam, view:()=>view, TYPE_COL, FONT, EMOJI, rrect };
+    markDirty:()=>{ dirty=recol=true; }, zoomRel:()=>cam.z/fitZ, cam, view:()=>view, TYPE_COL, FONT, EMOJI, rrect };
 })();

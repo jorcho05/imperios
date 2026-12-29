@@ -276,7 +276,7 @@ const Game = (function(){
     rebuildBuilt();
     Net.restart(gen);
     if(!Net.size()){ replay=false; FX.setInstant(false); }
-    R.markDirty(); UI.refresh(); R.fit();
+    R.markDirty(); UI.refresh(); UI.setPlaying(true); R.home();
     run(gen);
   }
   // el registro se ha agotado: termina la reproducción rápida y se vuelve al ritmo normal
@@ -287,7 +287,7 @@ const Game = (function(){
     if(G.phase==='over') UI.showVictory();
     else { UI.onWait(G.wait); Net.onWait(G.wait); }
   }
-  function stop(){ gen++; G=null; replay=false; FX.setInstant(false); FX.skip(); R.clearVis(); R.markDirty(); }
+  function stop(){ gen++; G=null; replay=false; FX.setInstant(false); FX.skip(); R.clearVis(); R.markDirty(); UI.setPlaying(false); }
 
   // ---------- colocación inicial ----------
   async function setupStep(){
@@ -431,9 +431,9 @@ const Game = (function(){
     if(winner>=0){
       G.phase='over'; G.winner=winner; G.wait=null;
       log(`🏆 ${pn(winner)} gana la partida con ${vp(winner).total} puntos`);
-      ui(()=>{ UI.setMode(null); UI.refresh(); });
-      await FX.victory(P(winner).color);
-      ui(()=>UI.showVictory());
+      ui(()=>{ UI.closeModal(); UI.setMode(null); UI.refresh(); });
+      await FX.victory(winner);
+      ui(()=>UI.showVictory(true));
       return true;
     }
     refresh(); ui(()=>UI.updateTargets());
@@ -506,7 +506,7 @@ const Game = (function(){
     R.setVis(a,{troops:oa}); R.setVis(b,{troops:od,owner:dp});
     ui(()=>UI.frame(a,b));
     await FX.attack(a,b,L,{ra,rd,pairs,la,ld,oa,od,dp,an:pA.name,dn:pD.name,conquered},pA.color,pD.color);
-    R.setVis(a,null); R.setVis(b,null);
+    R.setVis(a,null); R.setVis(b,null); ui(()=>UI.settle());
     if(conquered) await FX.conquer(b,pA.color,{owner:dp,troops:0});
     await after(pi);
     return {conquered,la,ld};

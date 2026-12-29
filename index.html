@@ -2,86 +2,128 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Imperios — Estrategia mundial online</title>
+<meta name="description" content="Juego de estrategia por turnos sobre el mapa del mundo: materiales, conexiones y conquista. Online con amigos, gratis y sin instalar nada, en móvil, tablet y ordenador.">
+<meta name="theme-color" content="#111419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Imperios">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Imperios — Estrategia mundial online">
+<meta property="og:description" content="Conquista el mundo con tus amigos. Gratis, online y sin instalar nada.">
+<meta property="og:url" content="https://jorcho05.github.io/imperios/">
+<meta property="og:image" content="https://jorcho05.github.io/imperios/img/portada.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
-<body>
+<body data-layout="desk">
 <div id="app">
   <canvas id="map"></canvas>
 
+  <!-- Escritorio: barra superior y paneles laterales -->
   <div id="topbar">
     <div class="brand">Imperios</div>
-    <div id="netbox" class="hidden" title="Sala online (pulsa para ver el enlace)"></div>
-    <div class="tb-group" id="speedbox" title="Velocidad de las animaciones (Espacio o clic en el mapa para saltar la animación actual)">
+    <button id="netbox" class="hidden" title="Sala online (pulsa para ver el enlace)"></button>
+    <div class="tb-group wide" id="speedbox" title="Velocidad de las animaciones (Espacio o clic en el mapa para saltar la animación actual)">
       <button data-speed="0.6">Lenta</button>
-      <button data-speed="1" class="on">Normal</button>
+      <button data-speed="1">Normal</button>
       <button data-speed="2">Rápida</button>
       <button data-speed="0">Sin animación</button>
     </div>
     <div class="tb-group">
-      <button id="btnZoomIn" title="Acercar (+)">＋</button>
-      <button id="btnZoomOut" title="Alejar (−)">－</button>
-      <button id="btnFit" title="Ver todo el mapa (0)">⤢</button>
+      <button id="btnZoomIn" title="Acercar (+)" aria-label="Acercar">＋</button>
+      <button id="btnZoomOut" title="Alejar (−)" aria-label="Alejar">－</button>
+      <button id="btnFit" title="Ver todo el mapa (0)" aria-label="Ver todo el mapa">⤢</button>
     </div>
     <div class="tb-group" id="soundbox" title="Sonido">
-      <button id="btnSound">🔊</button>
-      <input type="range" id="vol" min="0" max="100" step="5">
+      <button id="btnSound" class="emo" aria-label="Silenciar">🔊</button>
+      <input type="range" class="wide" id="vol" min="0" max="100" step="5" aria-label="Volumen">
     </div>
     <div class="tb-group">
       <button id="btnHelp" title="Reglas (H)">Reglas</button>
-      <button id="btnMenu" title="Menú">Menú</button>
+      <button id="btnMenu" title="Menú y ajustes">Menú</button>
     </div>
   </div>
 
   <aside id="left" class="panel">
     <div id="turnbox"></div>
-    <div id="stepbox"></div>
+    <div data-slot="desk-step"></div>
     <h3>Acciones</h3>
-    <div id="actbox"></div>
-    <div id="modehint" class="hidden"></div>
+    <div data-slot="desk-act"></div>
   </aside>
 
   <aside id="right" class="panel">
     <h3 id="resTitle">Tus materiales</h3>
-    <div id="resbox"></div>
+    <div data-slot="desk-res"></div>
     <div id="vpbox"></div>
     <h3>Jugadores</h3>
-    <div id="plist"></div>
+    <div data-slot="desk-players"></div>
     <h3>Lo que va pasando</h3>
     <div id="log"></div>
   </aside>
+  <div data-slot="desk-bottom"></div>
 
+  <!-- Móvil y tablet: cabecera, panel inferior y botón de encuadre -->
+  <header id="mhead">
+    <div class="mh-top">
+      <div id="mturn"></div>
+      <button id="mPts" aria-label="Mis puntos"></button>
+      <button id="mLog" class="ib" aria-label="Lo que va pasando">📜</button>
+      <button id="mMenu" class="ib" aria-label="Menú y ajustes"><span id="mnet"></span>☰</button>
+    </div>
+    <div data-slot="touch-players"></div>
+  </header>
+  <button id="mFit" class="ib" aria-label="Ver todo el mapa">⤢</button>
+  <section id="dock">
+    <div data-slot="touch-step"></div>
+    <div data-slot="touch-res"></div>
+    <div data-slot="touch-act"></div>
+    <div data-slot="touch-bottom"></div>
+  </section>
+
+  <!-- Estas piezas se mueven a los huecos (data-slot) del diseño activo: ver applyLayout en ui.js -->
+  <div id="stepbox" aria-live="polite"></div>
+  <div id="actbox"></div>
+  <div id="resbox"></div>
+  <div id="plist"></div>
   <div id="bottombar">
     <div id="diceview"></div>
     <button id="btnRoll" data-act="roll">🎲 Tirar dados</button>
     <button id="btnEnd" data-act="end">Terminar turno ▶</button>
   </div>
 
+  <div id="tcard" class="hidden"></div>
   <div id="tooltip" class="hidden"></div>
   <div id="reason" class="hidden"></div>
   <div id="toast" class="hidden"></div>
-  <div id="modal" class="hidden"><div class="box" id="modalbox"></div></div>
+  <div id="modal" class="hidden"><div class="box" id="modalbox" role="dialog" aria-modal="true"></div></div>
   <canvas id="fx"></canvas>
+  <div id="victory" class="hidden"></div>
   <div id="loading"><div class="ld-title">Imperios</div><div class="ld-sub">Generando el mapa del mundo…</div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
-<script src="js/data-world.js"></script>
-<script src="js/names-es.js"></script>
-<script src="js/util.js"></script>
-<script src="js/mapgen.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/render.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/anim.js"></script>
-<script src="js/game.js"></script>
-<script src="js/auto.js"></script>
-<script src="js/relay.js"></script>
-<script src="js/net.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script src="js/data-world.js?v=2"></script>
+<script src="js/names-es.js?v=2"></script>
+<script src="js/util.js?v=2"></script>
+<script src="js/mapgen.js?v=2"></script>
+<script src="js/sprites.js?v=2"></script>
+<script src="js/render.js?v=2"></script>
+<script src="js/sound.js?v=2"></script>
+<script src="js/anim.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/auto.js?v=2"></script>
+<script src="js/relay.js?v=2"></script>
+<script src="js/net.js?v=2"></script>
+<script src="js/victory.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
+<script src="js/main.js?v=2"></script>
 </body>
 </html>

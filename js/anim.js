@@ -62,6 +62,14 @@ const FX = (function(){
     c.lineWidth=Math.max(3,size*0.22); c.strokeStyle=stroke||'rgba(10,12,16,0.9)'; c.lineJoin='round';
     c.strokeText(txt,x,y); c.fillStyle=fill; c.fillText(txt,x,y);
   }
+  // texto centrado que se encoge o se parte en dos líneas para caber en maxW
+  function fitText(c, txt, x, y, maxW, size, weight){
+    const f=s=>{ c.font=`${weight} ${s}px ${R.FONT}`; return c.measureText(txt).width; };
+    let s=size, w=f(s); if(w<=maxW){ c.fillText(txt,x,y); return; }
+    s=Math.max(size*0.86,size*maxW/w); w=f(s); if(w<=maxW){ c.fillText(txt,x,y); return; }
+    const ws=txt.split(' '); let a='', i=0; while(i<ws.length && (i===0 || c.measureText(a+' '+ws[i]).width<=w/2+8)) a+=(a?' ':'')+ws[i++];
+    c.fillText(a,x,y-s*0.6,maxW); c.fillText(ws.slice(i).join(' '),x,y+s*0.65,maxW);
+  }
   function emoji(c, ch, x, y, size){ c.font=`${Math.round(size)}px ${R.EMOJI}`; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='#fff'; c.fillText(ch,x,y); }
   function px(c, x, y, s, col){ c.fillStyle=col; c.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s); }
   function sk(){ return U.clamp(Math.round(R.cam.z*0.8)+1,2,6); }
@@ -117,7 +125,7 @@ const FX = (function(){
   function banner(text, color, sound){
     return add(950,(c,p)=>{
       const v=R.view(); const inP=U.easeOut(U.seg(p,0,0.22)), outP=U.easeIn(U.seg(p,0.8,1));
-      const w=Math.min(v.w*0.8,520), x=v.x+v.w/2 + (1-inP)*(-v.w) + outP*v.w, y=v.y+v.h*0.2;
+      const w=Math.min(v.w*0.8,520), x=v.x+v.w/2 + (1-inP)*(-v.w) + outP*v.w, y=v.y+v.pt+Math.max(34,v.h*0.12);
       c.fillStyle='rgba(0,0,0,0.35)'; R.rrect(c,x-w/2+3,y-27,w,60,16); c.fill();
       c.fillStyle='rgba(22,25,32,0.95)'; R.rrect(c,x-w/2,y-30,w,60,16); c.fill();
       c.fillStyle=color; R.rrect(c,x-w/2,y-30,10,60,5); c.fill();
@@ -167,7 +175,7 @@ const FX = (function(){
       const v=R.view(); const sh=(1-p)*6;
       const tx=v.x+v.w/2+(Math.random()-0.5)*sh, ty=v.y+v.h*0.5+(Math.random()-0.5)*sh;
       pixText(c,'¡CRISIS!',tx,ty,Math.round(30*U.backOut(U.seg(p,0,0.25)))+1,'#ffdd55','#7a0000');
-      c.globalAlpha=U.seg(p,0.25,0.4); pixText(c,'Sale un 7: descartes y llega el ladrón',tx,ty+40,10,'#fff'); c.globalAlpha=1;
+      c.globalAlpha=U.seg(p,0.25,0.4); pixText(c,'Sale un 7: llega el ladrón',tx,ty+40,10,'#fff'); c.globalAlpha=1;
     },{map:false, cues:[[0,'crisis']]});
   }
   function bandit(cId){
@@ -317,9 +325,9 @@ const FX = (function(){
         c.globalAlpha=1-q; pixText(c,'−1',P.x,P.y-30*z-q*24,12,'#ff6b6b'); c.globalAlpha=1; });
 
       // ---- panel explicativo (arriba, centrado en la vista) ----
-      const ds=Math.round(U.clamp(v.w/16,30,44)), gap=12;
-      const pw=Math.min(v.w-30, Math.max(440, cols*(ds+gap)+300)), ph=ds*2+150;
-      const px0=v.x+v.w/2-pw/2, py0=v.y+52;
+      const tight=v.h<330, ds=Math.round(U.clamp(v.w/16,tight?26:30,44)), narrow=v.w<450, gap=Math.max(14,64-ds);
+      const pw=Math.min(v.w-30, Math.max(440, cols*(ds+gap)+300)), ph=ds*2+(tight?112:150);
+      const px0=v.x+v.w/2-pw/2, py0=v.y+v.pt+4;
       const fade=U.seg(p,0,0.06)*(1-U.seg(p,0.96,1));
       c.globalAlpha=fade;
       c.fillStyle='rgba(0,0,0,0.4)'; R.rrect(c,px0+3,py0+5,pw,ph,16); c.fill();
@@ -327,12 +335,12 @@ const FX = (function(){
       c.strokeStyle='#3a404c'; c.lineWidth=1.5; R.rrect(c,px0,py0,pw,ph,16); c.stroke();
       c.textBaseline='middle';
       // título
-      c.textAlign='center'; c.font=`800 17px ${R.FONT}`; c.fillStyle='#fff';
-      c.fillText(`⚔️  ${r.an} ataca ${Bn}`,v.x+v.w/2,py0+22);
-      c.font=`600 12.5px ${R.FONT}`; c.fillStyle='#aab3c2';
-      c.fillText(`desde ${An} (${r.oa} tropas) contra ${r.dn} (${r.od} tropas)`,v.x+v.w/2,py0+42);
+      c.textAlign='center'; c.fillStyle='#fff';
+      fitText(c,`⚔️  ${r.an} ataca ${Bn}`,v.x+v.w/2,py0+(tight?16:22),pw-24,17,800);
+      c.fillStyle='#aab3c2';
+      if(!tight) fitText(c,`desde ${An} (${r.oa} tropas) contra ${r.dn} (${r.od} tropas)`,v.x+v.w/2,py0+43,pw-24,12.5,600);
       // filas de dados
-      const rowA=py0+62+ds/2, rowD=rowA+ds+26, lx=px0+18, dx0=px0+170;
+      const rowA=py0+(tight?32:62)+ds/2, rowD=rowA+ds+(tight?22:26), lx=px0+(pw<420?12:18), dx0=px0+(pw<420?146:170);
       c.textAlign='left';
       c.fillStyle=color; R.rrect(c,lx,rowA-ds/2,5,ds,2); c.fill(); c.fillStyle=defColor; R.rrect(c,lx,rowD-ds/2,5,ds,2); c.fill();
       c.font=`800 13px ${R.FONT}`; c.fillStyle='#fff'; c.fillText('Atacante',lx+12,rowA-8); c.fillText('Defensor',lx+12,rowD-8);
@@ -356,14 +364,14 @@ const FX = (function(){
           const win=r.pairs[i];
           c.fillStyle=win?'#5be37d':'#ff5d5d';
           R.rrect(c,x-ds/2-3,(win?rowA:rowD)-ds/2-3,ds+6,ds+6,ds*0.25); c.lineWidth=3; c.strokeStyle=win?'#5be37d':'#ff5d5d'; c.stroke();
-          c.font=`800 13px ${R.FONT}`; c.textAlign='center'; c.fillStyle=win?'#5be37d':'#ff9a9a';
+          c.font=`800 ${narrow?11.5:13}px ${R.FONT}`; c.textAlign='center'; c.fillStyle=win?'#5be37d':'#ff9a9a';
           c.fillText(win?'▼ −1 def.':'▲ −1 atac.',x,(rowA+rowD)/2);
         } else if(!rolling && !paired && i<cols){
           c.font=`600 10.5px ${R.FONT}`; c.textAlign='center'; c.fillStyle='#7d8696'; c.fillText('sin pareja',x,(rowA+rowD)/2);
         }
       }
       // línea de explicación
-      c.textAlign='center'; const ey=py0+ph-24;
+      c.textAlign='center'; const ey=py0+ph-(tight?20:25);
       let msg='', mcol='#ffeab0';
       if(p<0.08) msg='Las tropas salen hacia el territorio enemigo…';
       else if(p<0.27) msg=`Se mueven por la conexión (${LINK_ES[Lk.type].toLowerCase()})`;
@@ -380,7 +388,7 @@ const FX = (function(){
            : `Resultado: atacante −${r.la}, defensor −${r.ld}. ${Bn} resiste con ${r.od-r.ld} tropa${r.od-r.ld!==1?'s':''}.`;
         mcol= r.conquered? '#ffd34d' : '#ffffff';
       }
-      c.font=`700 13.5px ${R.FONT}`; c.fillStyle=mcol; c.fillText(msg,v.x+v.w/2,ey);
+      c.fillStyle=mcol; fitText(c,msg,v.x+v.w/2,ey,pw-24,13.5,700);
       c.globalAlpha=1;
     },{cues, end:()=>setTroops(np)});
   }
@@ -416,19 +424,28 @@ const FX = (function(){
       emoji(c,RES_ICON[res||'gold'],pt.x+14,pt.y,26); R.drawThief(c,pt.x-20,pt.y,22);
     },{map:false, cues:[[0,'steal']]});
   }
-  function victory(color){
-    R.setTint(color);
-    const bursts=[]; for(let i=0;i<16;i++) bursts.push({t:i*0.055+Math.random()*0.03, x:Math.random(), y:0.15+Math.random()*0.45, parts:makeParts(28,110,0), col:[color,'#fff','#ffd34d',U.shade(color,0.5)]});
-    return add(4800,(c,p)=>{
-      const v=R.view();
-      c.fillStyle=U.rgba(color,0.06+0.05*Math.sin(p*20)); c.fillRect(v.x,v.y,v.w,v.h);
-      bursts.forEach(b=>{
-        const x=v.x+b.x*v.w, y=v.y+b.y*v.h;
-        const rise=U.seg(p,b.t-0.04,b.t); if(rise>0&&rise<1) px(c,x,v.y+v.h-(v.h-y)*rise,3,'#fff');
-        const q=U.seg(p,b.t,b.t+0.22); if(q>0&&q<1) drawParts(c,b.parts,x,y,q*1.4,b.col,60);
-      });
-      pixText(c,'¡VICTORIA!',v.x+v.w/2,v.y+v.h*0.5,Math.round(34*U.backOut(U.seg(p,0,0.15)))+1,'#ffd34d','#3a1a00');
-    },{cues:[[0,'victory'],[0.35,'boom'],[0.6,'boom']]});
+  // el imperio ganador se extiende por todo el mundo desde su capital; después llega la ceremonia (victory.js)
+  function victory(pi){
+    if(instant || speed===0) return Promise.resolve();
+    const P=G.players[pi], own=MAP.countries.filter(C=>G.cs[C.i].owner===pi);
+    const from=MAP.countries[P.capital>=0? P.capital : own.length? own[0].i : 0];
+    const dist=C=>Math.hypot(MAP.wdx(C.lx-from.lx),C.ly-from.ly);
+    const order=MAP.countries.slice().sort((a,b)=>dist(a)-dist(b)), far=dist(order[order.length-1])||1;
+    const T=C=>0.12+0.62*Math.pow(dist(C)/far,0.8);
+    let k=0;
+    R.home(); R.setHover(-1);
+    order.forEach(C=>R.setVis(C.i,{hidden:true}));
+    return add(2300,(c,p)=>{
+      const v=R.view(), o=L(from.i);
+      while(k<order.length && p>=T(order[k])) R.setVis(order[k++].i,{owner:pi,hidden:true});
+      for(let i=0;i<3;i++){                                   // ondas que barren el mapa
+        const q=U.seg(p,0.08+i*0.1,0.75+i*0.1); if(q<=0||q>=1) continue;
+        c.globalAlpha=(1-q)*0.8; c.beginPath(); c.arc(o.x,o.y,U.easeOut(q)*Math.max(v.w,v.h),0,Math.PI*2); c.lineWidth=5-i; c.strokeStyle=i%2?'#ffffff':P.color; c.stroke();
+      }
+      order.forEach(C=>{ const q=U.seg(p,T(C),T(C)+0.14); if(q>0&&q<1){ c.globalAlpha=(1-q)*0.85; R.drawMask(c,C.i,'#ffffff'); } });
+      c.globalAlpha=1;
+      const f=U.seg(p,0.86,1); if(f>0){ c.fillStyle=`rgba(255,250,230,${f*0.85})`; c.fillRect(0,0,innerWidth,innerHeight); }
+    },{map:false, cues:[[0,'drumroll',0.85],[0.1,'claim'],[0.35,'claim'],[0.6,'claim']], end:()=>R.clearVis()});
   }
 
   return { init, setSpeed, getSpeed, setInstant, add, step, render, skip, active,

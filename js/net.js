@@ -256,7 +256,7 @@ const Net = (function(){
           try{ if(peer) peer.destroy(); }catch(e){}
           peer=p; migrating=false;
           becomeHost(oldHostSeat, oldHostCid);
-          UI.toast('El anfitrión se ha ido: ahora la sala vive en tu PC', false);
+          UI.toast('El anfitrión se ha ido: ahora la sala vive en tu dispositivo', false);
           return;
         }catch(e){ /* otro jugador ya ha recogido la sala */ }
       }

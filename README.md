@@ -8,7 +8,7 @@ Recursos al estilo de los juegos de comercio y colonización · Conquista con da
 
 [![Jugar ahora](https://img.shields.io/badge/▶_Jugar_ahora-jorcho05.github.io%2Fimperios-f0b429?style=for-the-badge)](https://jorcho05.github.io/imperios/)
 
-![Plataforma](https://img.shields.io/badge/plataforma-ordenador-3a86ff?style=flat-square)
+![Plataforma](https://img.shields.io/badge/plataforma-móvil_·_tablet_·_ordenador-3a86ff?style=flat-square)
 ![Jugadores](https://img.shields.io/badge/jugadores-2–6-38d86b?style=flat-square)
 ![Online](https://img.shields.io/badge/online-P2P_(WebRTC)-a35cff?style=flat-square)
 ![Sin dependencias](https://img.shields.io/badge/JavaScript-sin_frameworks-ffd23f?style=flat-square)
@@ -18,10 +18,14 @@ Recursos al estilo de los juegos de comercio y colonización · Conquista con da
 
 ---
 
-> [!IMPORTANT]
-> **De momento, Imperios está pensado solo para ordenador** (navegador de escritorio, con ratón y teclado).
-> En móviles y tablets puede abrirse, pero la experiencia todavía no está adaptada.
-> **En próximas versiones llegará el soporte para móvil y tablet.**
+<div align="center">
+<img src="img/portada.jpg" alt="Imperios en ordenador y móvil" width="820">
+</div>
+
+> [!NOTE]
+> **Imperios ya se puede jugar en móvil, tablet y ordenador**, con un diseño propio para cada pantalla, y se pueden mezclar en la misma partida.
+> El juego sigue en desarrollo: puede quedar algún fallo que todavía no conozca. Lo iré puliendo y mejorando con el tiempo.
+> **¿Has encontrado un fallo o se te ocurre una mejora? [Escríbeme sin problema](#-mejoras-fallos-y-contacto).**
 
 ---
 
@@ -37,6 +41,7 @@ Recursos al estilo de los juegos de comercio y colonización · Conquista con da
 - [Ejecutarlo en local](#-ejecutarlo-en-local)
 - [Estructura del proyecto](#-estructura-del-proyecto)
 - [Hoja de ruta](#-hoja-de-ruta)
+- [Mejoras, fallos y contacto](#-mejoras-fallos-y-contacto)
 - [Créditos](#-créditos)
 
 ---
@@ -49,7 +54,7 @@ Cada territorio produce uno de los cinco materiales del juego cuando sale su nú
 
 Gana quien consiga primero los puntos de victoria necesarios.
 
-Cada jugador juega **desde su propio ordenador**. Basta con compartir un código de sala o un enlace.
+Cada jugador juega **desde su propio móvil, tablet u ordenador**. Basta con compartir un código de sala o un enlace.
 
 ---
 
@@ -62,19 +67,21 @@ Cada jugador juega **desde su propio ordenador**. Basta con compartir un código
 | 🛣️ **Conexiones según la geografía** | Carretera entre vecinos, puente en estrechos, barco en mares cortos y avión a cualquier parte del mundo. |
 | ⚔️ **Combate con dados** | Ataques explicados paso a paso, con probabilidades antes de atacar y comparación de dados pareja a pareja. |
 | <img src="img/ladron.png" alt="" height="16"> **El ladrón y la corrupción** | Con un 7, el territorio elegido queda *corrupto*, deja de producir y se marca claramente en el mapa. |
-| 🌐 **Multijugador online** | Salas privadas sin registro ni servidores propios: la partida vive en el ordenador del anfitrión. |
+| 📱 **Móvil, tablet y ordenador** | Interfaz específica para cada pantalla, también con el móvil en horizontal. En pantallas táctiles, al tocar un territorio se abre su ficha con los botones para actuar. |
+| 🏆 **Ceremonia de victoria** | El imperio ganador se extiende por el mapa y aparece su nombre con corona, fuegos artificiales, podio y resultados. |
+| 🌐 **Multijugador online** | Salas privadas sin registro ni servidores propios: la partida vive en el dispositivo del anfitrión. |
 | 🔁 **Partidas resistentes** | Si el anfitrión se va, otro jugador recoge la sala automáticamente y la partida continúa. |
 | 🎬 **Animaciones y sonido** | Pixel art animado sobre el mapa y efectos de sonido sintetizados. Velocidad ajustable o animaciones desactivables. |
 | 🔍 **Zoom inteligente** | Las fichas y los nombres crecen al acercarte y siempre quedan dentro de su territorio. |
-| ⚡ **Sin instalación** | Se juega directamente en el navegador: HTML, CSS y JavaScript sin frameworks ni compilación. |
+| ⚡ **Sin instalación** | Se puede añadir a la pantalla de inicio como una app, pero no hace falta: se juega directamente en el navegador: HTML, CSS y JavaScript sin frameworks ni compilación. |
 
 ---
 
 ## 🚀 Cómo empezar una partida
 
-1. Entra en **[jorcho05.github.io/imperios](https://jorcho05.github.io/imperios/)** desde un ordenador.
+1. Entra en **[jorcho05.github.io/imperios](https://jorcho05.github.io/imperios/)** desde el móvil, la tablet o el ordenador.
 2. Escribe tu nombre y pulsa **Crear sala**.
-3. En la sala de espera, pulsa **📋 Copiar enlace** y envíaselo a tus amigos. También pueden entrar con el **código de 5 caracteres** desde *Unirse a una sala*.
+3. En la sala de espera, pulsa **📋 Copiar** (o **📤 Invitar** en el móvil) y envía el enlace a tus amigos. También pueden entrar con el **código de 5 caracteres** desde *Unirse a una sala*.
 4. Cada jugador puede elegir su color pulsando su círculo.
 5. Cuando estéis todos, el anfitrión (👑) pulsa **Empezar partida**.
 
@@ -151,6 +158,20 @@ Antes de cada ataque, el juego muestra las **probabilidades exactas** de cada re
 
 ## 🎮 Controles
 
+### Móvil y tablet
+
+| Acción | Gesto |
+|---|---|
+| Ver un territorio y actuar sobre él | Tocarlo y usar los botones de su ficha |
+| Acercar o alejar | Pellizcar · tocar dos veces para acercar |
+| Mover el mapa | Arrastrar |
+| Ver todo el mapa | Botón **⤢** |
+| Puntos y registro de la partida | Botones **puntos** y **📜** |
+| Reglas, sala y ajustes | Botón **☰** |
+| Saltar una animación | Tocar el mapa |
+
+### Ordenador
+
 | Acción | Control |
 |---|---|
 | Zoom | Rueda del ratón · botones **＋ / －** · teclas **+ / -** |
@@ -163,16 +184,16 @@ Antes de cada ataque, el juego muestra las **probabilidades exactas** de cada re
 | Cancelar una acción | **Esc** · clic derecho |
 | Reglas | Botón **Reglas** · tecla **H** |
 
-La **velocidad de las animaciones** y el **volumen** se ajustan en la barra superior. Cada jugador los configura en su propio ordenador.
+La **velocidad de las animaciones** y el **volumen** se ajustan en el **menú** (y en la barra superior si la pantalla es ancha). Cada jugador los configura en su propio dispositivo.
 
 ---
 
 ## 🌐 Cómo funciona el modo online
 
-Imperios no necesita servidor de juego propio. Las partidas se juegan **de ordenador a ordenador (P2P)** mediante WebRTC:
+Imperios no necesita servidor de juego propio. Las partidas se juegan **de dispositivo a dispositivo (P2P)** mediante WebRTC:
 
-- **La sala vive en el ordenador del anfitrión.** Quien crea la sala la aloja, y el resto de jugadores se conecta directamente a él. Un servidor público de PeerJS solo se usa para que los ordenadores se encuentren al principio.
-- **Respaldo si no hay conexión directa.** Algunos routers, redes móviles y cortafuegos bloquean la conexión entre ordenadores. En ese caso, los mensajes pasan automáticamente por servidores MQTT públicos, cifrados con una clave derivada del código de sala.
+- **La sala vive en el dispositivo del anfitrión.** Quien crea la sala la aloja, y el resto de jugadores se conecta directamente a él. Un servidor público de PeerJS solo se usa para que los dispositivos se encuentren al principio. Si el anfitrión juega con el móvil, conviene que no cambie de app durante la partida.
+- **Respaldo si no hay conexión directa.** Algunos routers, redes móviles y cortafuegos bloquean la conexión directa. En ese caso, los mensajes pasan automáticamente por servidores MQTT públicos, cifrados con una clave derivada del código de sala.
 - **Relevo automático del anfitrión.** Si el anfitrión cierra el juego, otro jugador recoge la sala, con el mismo código, y la partida sigue sin perder nada.
 - **Desconexiones.** Si un jugador se desconecta, sus turnos se pasan automáticamente. Puede volver a la partida abriendo el enlace con **el mismo nombre** y recupera su sitio.
 - **Espectadores.** Quien entra con el enlace de una partida ya empezada puede verla en directo.
@@ -189,7 +210,7 @@ Imperios no necesita servidor de juego propio. Las partidas se juegan **de orden
   3. calcula fronteras, costas y distancias;
   4. clasifica cada conexión posible como carretera, puente, barco o avión según la geografía;
   5. busca para cada territorio el mayor rectángulo interior donde colocar su ficha y su nombre.
-- **Simulación determinista (*lockstep*).** Todas las acciones pasan por el anfitrión, que las ordena en un registro y las reenvía. Cada ordenador ejecuta ese registro con el mismo código y con un generador de números aleatorios con semilla compartida (*mulberry32*). Así todos los jugadores tienen exactamente el mismo estado y cada uno ve sus propias animaciones. Quien se une o se reconecta reproduce el registro al instante para ponerse al día.
+- **Simulación determinista (*lockstep*).** Todas las acciones pasan por el anfitrión, que las ordena en un registro y las reenvía. Cada dispositivo ejecuta ese registro con el mismo código y con un generador de números aleatorios con semilla compartida (*mulberry32*). Así todos los jugadores tienen exactamente el mismo estado y cada uno ve sus propias animaciones. Quien se une o se reconecta reproduce el registro al instante para ponerse al día.
 - **Renderizado en Canvas 2D.** Una capa estática en caché con el mapa, las conexiones y las fichas, más una capa dinámica para el relieve al pasar el ratón, los resaltados y los vehículos en movimiento. Las animaciones se basan en promesas y pueden acelerarse o saltarse.
 - **Sonido sintetizado** con la Web Audio API, sin archivos de audio y sincronizado con cada animación.
 
@@ -220,10 +241,13 @@ python -m http.server 8000
 ```
 imperios/
 ├── index.html          # Estructura de la página y carga de scripts
+├── manifest.webmanifest # Datos para instalarlo como app
 ├── css/
 │   └── style.css       # Estilos de la interfaz
 ├── img/
-│   └── ladron.png      # Imagen del ladrón
+│   ├── ladron.png      # Imagen del ladrón
+│   ├── portada.jpg     # Imagen para compartir
+│   └── icono*          # Iconos de la app
 └── js/
     ├── data-world.js   # Datos geográficos del mundo (TopoJSON)
     ├── names-es.js     # Nombres de los países en español
@@ -237,7 +261,8 @@ imperios/
     ├── auto.js         # Decisiones automáticas para jugadores desconectados
     ├── relay.js        # Conexión de respaldo cifrada (MQTT)
     ├── net.js          # Salas online P2P y relevo del anfitrión
-    ├── ui.js           # Interfaz, menús y ventanas
+    ├── victory.js      # Ceremonia de victoria
+    ├── ui.js           # Interfaz, menús, ventanas y diseños por pantalla
     └── main.js         # Arranque
 ```
 
@@ -245,10 +270,23 @@ imperios/
 
 ## 🗺️ Hoja de ruta
 
-- [ ] 📱 **Versión para móvil y tablet**, con interfaz adaptada a pantallas pequeñas y controles táctiles.
+- [x] 📱 **Versión para móvil y tablet**, con interfaz adaptada y controles táctiles.
+- [x] 🏆 **Animación de victoria** con el nombre del ganador.
 - [ ] Mejoras de interfaz y de equilibrio a partir de las partidas jugadas.
+- [ ] Corrección de los fallos que vayan apareciendo.
 
-¿Tienes ideas o has encontrado un fallo? Abre un [issue](https://github.com/jorcho05/imperios/issues).
+---
+
+## 💬 Mejoras, fallos y contacto
+
+Imperios es un proyecto personal que sigue creciendo. **Puede haber algún problema que todavía no haya descubierto**: hasta que esté pulido del todo es normal que aparezca algo, y lo iré mejorando con el paso del tiempo.
+
+Si quieres proponer una mejora, contarme un fallo o simplemente decirme qué te ha parecido, **escríbeme sin problema**:
+
+- 🐞 **Fallos y 💡 mejoras:** abre un [issue en GitHub](https://github.com/jorcho05/imperios/issues/new).
+- 👤 **Perfil:** [@jorcho05](https://github.com/jorcho05)
+
+Si es un fallo, ayuda mucho saber qué dispositivo y navegador usas, qué estabas haciendo y, si puedes, una captura.
 
 ---
 
