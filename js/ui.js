@@ -699,6 +699,14 @@ const UI = (function(){
     $('oYes').onclick=()=>reply(true); $('oNo').onclick=()=>reply(false);
   }
 
+  // motivo por el que no se puede pedir eso: el otro jugador (o nadie) tiene esos materiales
+  function askReason(to, get){
+    const q=G.players[to], bad=RES.filter(r=>(get[r]||0)>q.res[r]);
+    if(!bad.length) return null;
+    const list=l=>l.map(r=>`${get[r]} de ${RES_ES[r]}`).join(' ni ');
+    const none=bad.filter(r=>!G.players.some(o=>o.id!==Net.me && o.alive && o.res[r]>=get[r]));
+    return none.length? `Ningún jugador tiene ${list(none)}` : `${q.name} no tiene ${list(bad)}`;
+  }
   let tradeTab='bank';
   function tradeModal(){
     if(Game.reason('trade')){ toast(Game.reason('trade')); return; }
@@ -714,13 +722,13 @@ const UI = (function(){
         <h4>Recibes 1</h4><div class="rgrid">${RES.map(r=>`<div class="rcell ${get===r?'sel':''} ${give===r?'dis':''}" data-t="${r}">${emo(r)}<div>${RES_ES[r]}</div></div>`).join('')}</div>
         <div class="btns"><button id="tClose">Cerrar</button><button id="tDo" class="primary ${give&&get&&give!==get&&p.res[give]>=4?'':'off'}">Cambiar</button></div>`;
       } else {
-        const others=G.players.filter(q=>q.id!==pi&&q.alive&&!q.away), tq=G.players[target];
+        const others=G.players.filter(q=>q.id!==pi&&q.alive&&!q.away), tq=G.players[target], why=tq?askReason(target,offer.get):null;
         body= !others.length||!tq? '<p>No hay otros jugadores conectados con los que comerciar.</p><div class="btns"><button id="tClose">Cerrar</button></div>' : `
         <div class="row">Con: <select id="tSel">${others.map(q=>`<option value="${q.id}" ${q.id===target?'selected':''}>${U.esc(q.name)}</option>`).join('')}</select></div>
         <h4>Das (tienes)</h4><div class="rgrid">${RES.map(r=>`<div class="rcell">${emo(r)}<div class="n">${offer.give[r]||0}</div><div style="color:var(--muted)">de ${p.res[r]}</div><div class="ctl"><button data-gm="${r}">−</button><button data-gp="${r}">+</button></div></div>`).join('')}</div>
         <h4>Pides (${U.esc(tq.name)} tiene ${Game.total(tq)} en total)</h4><div class="rgrid">${RES.map(r=>`<div class="rcell">${emo(r)}<div class="n">${offer.get[r]||0}</div><div class="ctl"><button data-rm="${r}">−</button><button data-rp="${r}">+</button></div></div>`).join('')}</div>
-        <p style="color:var(--muted)">${U.esc(tq.name)} verá la oferta en su pantalla y podrá aceptarla o rechazarla.</p>
-        <div class="btns"><button id="tClose">Cerrar</button><button id="tOffer" class="primary">Proponer</button></div>`;
+        ${why?`<div class="merr" role="alert">🚫 ${U.esc(why)}. Cambia lo que pides para poder enviar la oferta.</div>`:`<p style="color:var(--muted)">${U.esc(tq.name)} verá la oferta en su pantalla y podrá aceptarla o rechazarla.</p>`}
+        <div class="btns"><button id="tClose">Cerrar</button><button id="tOffer" class="primary ${why?'off':''}">Proponer</button></div>`;
       }
       const box=openModal(`<h2>🤝 Comercio</h2><div class="tabs"><button id="tabB" class="${tradeTab==='bank'?'on':''}">Banca</button><button id="tabP" class="${tradeTab==='players'?'on':''}">Jugadores</button></div>${body}`, true);
       $('tabB').onclick=()=>{ tradeTab='bank'; draw(); };
@@ -744,6 +752,7 @@ const UI = (function(){
         $('tOffer').onclick=()=>{
           const sum=o=>RES.reduce((s,r)=>s+(o[r]||0),0);
           if(!sum(offer.give)&&!sum(offer.get)){ toast('La oferta está vacía'); return; }
+          const no=askReason(target,offer.get); if(no){ toast(no); draw(); return; }
           if(Game.reason('trade')){ toast(Game.reason('trade')); return; }
           Net.act({k:'offer',to:target,give:{...offer.give},get:{...offer.get}});
           closeModal(); toast(`Oferta enviada a ${G.players[target].name}: esperando respuesta…`, false);

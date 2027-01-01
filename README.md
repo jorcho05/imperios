@@ -152,7 +152,7 @@ Antes de cada ataque, el juego muestra las **probabilidades exactas** de cada re
 ### 6 · Comercio
 
 - **Banca:** 4 materiales iguales por 1 del tipo que elijas.
-- **Entre jugadores:** propón un intercambio. Al otro jugador le aparece en su pantalla y decide si lo acepta.
+- **Entre jugadores:** propón un intercambio. Solo puedes pedir materiales que ese jugador tenga. Al otro jugador le aparece en su pantalla y decide si lo acepta.
 
 ---
 
